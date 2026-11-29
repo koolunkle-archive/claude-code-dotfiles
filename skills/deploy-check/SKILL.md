@@ -1,6 +1,6 @@
 ---
 name: deploy-check
-description: Runs a pre-deploy readiness check on the current project — verifies git status, secrets/config, and build/test/lint before shipping. Use whenever the user asks to deploy, ship, release, publish to Play Store, or push to production, or asks "is this ready to deploy?", even without naming the skill. Covers Android (Gradle), Spring Boot (Gradle/Maven) and Node.js/React (npm/pnpm/yarn) projects.
+description: Runs a pre-deploy readiness check on the current project — verifies git status, secrets/config, and build/test/lint before shipping. Use whenever the user asks to deploy, ship, release, publish to Play Store, or push to production, or asks "is this ready to deploy?", even without naming the skill. Covers Android (Gradle), Flutter, Spring Boot (Gradle/Maven) and Node.js/React (npm/pnpm/yarn) projects.
 ---
 
 ## What this does
@@ -12,6 +12,7 @@ Checks the three things that silently break releases — uncommitted or unpushed
 Prefer commands documented in **CLAUDE.md**. Otherwise, use whichever of these exist (a repository can have several, e.g. `backend/` and `frontend/`):
 
 - **Android** (`com.android.application` in `app/build.gradle(.kts)`): `./gradlew lintRelease testReleaseUnitTest assembleRelease` (or `bundleRelease` when releasing an AAB).
+- **Flutter** (`pubspec.yaml` with a `flutter:` dependency): `flutter analyze`, `flutter test`, `flutter build appbundle --release` (or `apk`). Check this before plain Android — a Flutter project also has `android/app/build.gradle`.
 - **Spring Boot, Gradle** (`org.springframework.boot` plugin): `./gradlew clean build` (runs tests).
 - **Spring Boot, Maven** (`pom.xml`): `./mvnw clean verify`.
 - **Node.js / React** (`package.json`): `scripts` for `build`, `lint`, `typecheck`, `test`, run with the package manager the lockfile implies (`pnpm-lock.yaml`, `yarn.lock`, `package-lock.json`). Run tests in non-watch mode (`CI=true`).
@@ -29,10 +30,11 @@ Always use the wrapper (`./gradlew`, `./mvnw`) instead of a global install so th
 ## Step 3: Secrets and config
 
 - `.env.example` vs `.env`: compare variable names only (`sed 's/=.*//' .env`) so secret values never enter the conversation; flag names missing from `.env`. Only `.env.example` → config must be set on the target environment.
-- `.gitignore` must cover `.env*`, `local.properties`, `*.jks`, `*.keystore`, `keystore.properties`. Run `git ls-files` for those patterns — a tracked keystore or secret is a ❌, not a nit.
+- `.gitignore` must cover `.env*`, `local.properties`, `*.jks`, `*.keystore`, `keystore.properties`, `key.properties` (Flutter). Run `git ls-files` for those patterns — a tracked keystore or secret is a ❌, not a nit.
 - Spring: check that production values (`application-prod.yml`, DB URL, JWT secret) come from environment variables (`${DB_PASSWORD}`), not literals.
 - Android: `versionCode` increased since the last release tag (`git diff <last-tag> -- app/build.gradle*`); release `signingConfig` reads from properties/env, not hardcoded passwords; `isMinifyEnabled` matches what the project expects; no `debuggable true` or cleartext-traffic flags in release.
-- React: no secret keys in `VITE_*` / `REACT_APP_*` / `NEXT_PUBLIC_*` variables — those are bundled into the client.
+- Flutter: the build number after `+` in `pubspec.yaml` `version: 1.2.0+12` is the Android `versionCode`; check it increased since the last release tag.
+- React and Flutter: no secret keys in `--dart-define` values or in `VITE_*` / `REACT_APP_*` / `NEXT_PUBLIC_*` variables — those are bundled into the client.
 - Skim `git diff HEAD` for added credentials, API keys or connection strings.
 
 ## Step 4: Build / test / lint

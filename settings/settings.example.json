@@ -20,6 +20,11 @@
       "Bash(adb shell pidof *)",
       "Bash(adb exec-out screencap *)",
       "Bash(adb exec-out uiautomator dump *)",
+      "Bash(flutter analyze *)",
+      "Bash(flutter test *)",
+      "Bash(flutter pub get *)",
+      "Bash(flutter devices *)",
+      "Bash(flutter build apk --debug *)",
       "Bash(npm test *)",
       "Bash(npm run build *)",
       "Bash(npm run lint *)",
@@ -32,6 +37,7 @@
       "Read(**/*.jks)",
       "Read(**/*.keystore)",
       "Read(**/keystore.properties)",
+      "Read(**/key.properties)",
       "Bash(./gradlew publish *)",
       "Bash(npm publish *)"
     ]

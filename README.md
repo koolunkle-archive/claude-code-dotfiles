@@ -7,10 +7,10 @@
 ```text
 project-harness/
  ├── skills/                    # 사용자 범위 스킬 (~/.claude/skills)
- │    ├── android-device/       # adb로 앱 설치·실행, logcat·크래시·스크린샷·UI 트리 확인
- │    ├── api-contract/         # API 변경 시 서버(Spring/Express)와 클라이언트(Android/React) 동기화, 하위 호환
+ │    ├── android-device/       # adb로 Android·Flutter 앱 설치·실행, logcat·크래시·스크린샷·UI 트리 확인
+ │    ├── api-contract/         # API 변경 시 서버(Spring/Express)와 클라이언트(Android/Flutter/React) 동기화, 하위 호환
  │    ├── commit-message/       # 저장소별 커밋 메시지 규칙과 이력 메시지 재작성
- │    └── deploy-check/         # 배포 전 git, 비밀 정보·설정, 빌드/테스트/린트 점검 (Android, Spring, Node)
+ │    └── deploy-check/         # 배포 전 git, 비밀 정보·설정, 빌드/테스트/린트 점검 (Android, Flutter, Spring, Node)
  └── settings/
       └── settings.example.json     # 공유 가능한 사용자 설정 예시
 ```
@@ -33,8 +33,8 @@ cp -r skills/. ~/.claude/skills/
 | 항목 | 설명 |
 | --- | --- |
 | `attribution` | 커밋과 PR에 Claude Code 서명(Co-Authored-By)과 세션 링크를 넣지 않도록 설정. 이전 버전과도 호환되도록 `false` 대신 빈 문자열과 `sessionUrl: false`를 사용 |
-| `permissions.allow` | Gradle·Maven·npm 빌드/테스트/린트와 adb 조회 명령을 확인 없이 실행. 배포·삭제 명령은 포함하지 않음 |
-| `permissions.deny` | `.env`, 키스토어(`*.jks`, `*.keystore`, `keystore.properties`) 읽기와 `publish` 명령 차단 |
+| `permissions.allow` | Gradle·Maven·Flutter·npm 빌드/테스트/린트와 adb 조회 명령을 확인 없이 실행. 배포·삭제 명령은 포함하지 않음 |
+| `permissions.deny` | `.env`, 키스토어(`*.jks`, `*.keystore`, `keystore.properties`, `key.properties`) 읽기와 `publish` 명령 차단 |
 | `enabledPlugins`, `extraKnownMarketplaces` | 아래 플러그인 목록 중 사용자 범위 플러그인과 외부 마켓플레이스 |
 | `autoUpdatesChannel`, `theme` | 업데이트 채널, 테마 |
 
@@ -78,5 +78,10 @@ LSP 플러그인은 언어 서버 실행 파일이 `PATH`에 있어야 동작합
 
 ```bash
 claude mcp add -s user --transport http supabase https://mcp.supabase.com/mcp
+
+# Flutter: Dart SDK 3.9(Flutter 3.35) 이상에 포함된 MCP 서버
+claude mcp add -s user --transport stdio dart -- dart mcp-server
 ```
+
+`dart` MCP 서버를 연결하면 Claude가 `flutter run`으로 실행 중인 앱에 hot reload를 하고, 런타임 오류와 위젯 트리를 읽을 수 있습니다. pub.dev 패키지 검색, 분석, 테스트 실행도 지원합니다.
 
