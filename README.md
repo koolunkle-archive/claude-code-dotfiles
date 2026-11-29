@@ -1,11 +1,11 @@
-# Project Harness
+# Claude Code Dotfiles
 
-> Claude Code에서 사용하는 개인 스킬과 설정을 백업하고 새 환경에 복원하기 위한 저장소입니다.
+> Claude Code에서 사용하는 개인 스킬, 설정, 플러그인·MCP 구성을 관리하고 새 환경에 복원하기 위한 저장소입니다.
 
 ## 구성
 
 ```text
-project-harness/
+claude-code-dotfiles/
  ├── skills/                    # 사용자 범위 스킬 (~/.claude/skills)
  │    ├── android-device/       # adb로 Android·Flutter 앱 설치·실행, logcat·크래시·스크린샷·UI 트리 확인
  │    ├── api-contract/         # API 변경 시 서버(Spring/Express)와 클라이언트(Android/Flutter/React) 동기화, 하위 호환
