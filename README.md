@@ -68,9 +68,18 @@ claude plugin install ponytail@ponytail
 
 LSP 플러그인은 언어 서버 실행 파일이 `PATH`에 있어야 동작합니다.
 
-- `typescript-lsp`: `npm install -g typescript-language-server typescript`
-- `jdtls-lsp`: [Eclipse JDT.LS](https://download.eclipse.org/jdtls/milestones/)를 내려받아 압축을 풀고 `bin` 폴더를 `PATH`에 추가합니다. 실행하려면 JDK 21 이상이 필요합니다.
-- `kotlin-lsp`: [Kotlin LSP 릴리스](https://github.com/Kotlin/kotlin-lsp/releases)에서 내려받아 압축을 풀고 실행 파일이 있는 폴더를 `PATH`에 추가합니다. 아직 초기 버전이라 Android 프로젝트에서는 일부 기능이 동작하지 않을 수 있습니다.
+- `typescript-lsp`: `npm install -g typescript-language-server typescript@5`. TypeScript 7에는 이 언어 서버가 쓰는 `tsserver.js`가 없으므로 전역 TypeScript는 5로 설치합니다.
+- `kotlin-lsp`: [Kotlin LSP 릴리스](https://github.com/Kotlin/kotlin-lsp/releases)에서 Windows용 Standalone 압축 파일을 내려받아 `~/.local/share/kotlin-lsp`에 풀고, `PATH`에 있는 폴더(예: `~/.local/bin`)에 `kotlin-lsp.cmd`를 만듭니다. Java 런타임이 함께 들어 있습니다. 아직 초기 버전이라 Android 프로젝트에서는 일부 기능이 동작하지 않을 수 있습니다.
+
+  ```bat
+  @"%USERPROFILE%\.local\share\kotlin-lsp\bin\intellij-server.exe" %*
+  ```
+
+- `jdtls-lsp`: [Eclipse JDT.LS](https://download.eclipse.org/jdtls/milestones/)를 내려받아 `~/.local/share/jdtls`에 풀고 `jdtls.cmd`를 만듭니다. 포함된 `jdtls.bat`은 끝에 `pause`가 있어 쓰지 않습니다. Java 21 이상이 필요하므로, 시스템 JDK가 그보다 낮으면 Kotlin LSP에 포함된 런타임을 지정합니다.
+
+  ```bat
+  @python "%USERPROFILE%\.local\share\jdtls\bin\jdtls" --java-executable "%USERPROFILE%\.local\share\kotlin-lsp\jbr\bin\java.exe" %*
+  ```
 
 ## MCP 서버 (사용자 범위)
 
