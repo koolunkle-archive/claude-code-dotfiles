@@ -1,67 +1,66 @@
 ---
 name: deploy-check
-description: Runs a pre-deploy readiness check on the current project — verifies git status, environment/config, and build/test/lint all pass before shipping. Use this whenever the user asks to deploy, ship, release, or push to production, or asks "is this ready to deploy/ship?" or "can we deploy this?" even if they don't name the skill explicitly. Works across any project type (Node, Python, Go, Rust, etc.) by auto-detecting the right commands.
+description: Runs a pre-deploy readiness check on the current project — verifies git status, secrets/config, and build/test/lint before shipping. Use whenever the user asks to deploy, ship, release, publish to Play Store, or push to production, or asks "is this ready to deploy?", even without naming the skill. Covers Android (Gradle), Spring Boot (Gradle/Maven) and Node.js/React (npm/pnpm/yarn) projects.
 ---
 
 ## What this does
 
-Before a deploy, three classes of things silently break releases: uncommitted or unpushed changes, missing/misconfigured environment variables, and code that doesn't actually build/test/lint clean. This skill runs all three checks and reports a checklist so the user can see exactly what's blocking (or clearing) the deploy — it does not perform the deploy itself.
+Checks the three things that silently break releases — uncommitted or unpushed work, missing config or leaked secrets, and code that does not build/test/lint clean — and reports a checklist. It never performs the deploy itself.
 
 ## Step 1: Detect the project
 
-Look for these signals to figure out what commands apply (check in this order, use whichever exist):
+Prefer commands documented in **CLAUDE.md**. Otherwise, use whichever of these exist (a repository can have several, e.g. `backend/` and `frontend/`):
 
-- **CLAUDE.md** in the project root — if it documents specific build/test/lint/deploy commands, prefer those over guessing.
-- **package.json** — read `scripts` for `build`, `test`, `lint`, `typecheck`. Run via the project's package manager (check for `pnpm-lock.yaml`, `yarn.lock`, `package-lock.json` to pick `pnpm`/`yarn`/`npm`).
-- **pyproject.toml** / **requirements.txt** — look for `pytest`, `ruff`/`flake8`, `mypy`, or a `tox.ini`/`noxfile.py` with defined sessions.
-- **Makefile** — targets named `build`, `test`, `lint`, `check` are common; `make -n <target>` shows what it would run without executing.
-- **go.mod** — `go build ./...`, `go vet ./...`, `go test ./...`.
-- **Cargo.toml** — `cargo build`, `cargo test`, `cargo clippy`.
+- **Android** (`com.android.application` in `app/build.gradle(.kts)`): `./gradlew lintRelease testReleaseUnitTest assembleRelease` (or `bundleRelease` when releasing an AAB).
+- **Spring Boot, Gradle** (`org.springframework.boot` plugin): `./gradlew clean build` (runs tests).
+- **Spring Boot, Maven** (`pom.xml`): `./mvnw clean verify`.
+- **Node.js / React** (`package.json`): `scripts` for `build`, `lint`, `typecheck`, `test`, run with the package manager the lockfile implies (`pnpm-lock.yaml`, `yarn.lock`, `package-lock.json`). Run tests in non-watch mode (`CI=true`).
 
-If none of these are found, say so plainly instead of guessing at a command that might not exist — a wrong command reads as a false failure.
+Always use the wrapper (`./gradlew`, `./mvnw`) instead of a global install so the project's pinned version runs. If nothing is found, say so instead of guessing — a wrong command reads as a false failure.
 
 ## Step 2: Git status
 
-Run `git status --porcelain`, `git branch --show-current`, and `git status -sb` (or `git rev-list --left-right --count HEAD...@{upstream}` if it has an upstream) to check:
+`git status --porcelain`, `git branch --show-current`, `git rev-list --left-right --count HEAD...@{upstream}`:
 
-- Any uncommitted or untracked changes (these won't be in the deploy unless committed).
-- Whether the current branch is the one that actually gets deployed (e.g. not accidentally on a feature branch when `main`/`master` is expected — infer this from context/CLAUDE.md rather than assuming).
-- Unpushed local commits, or the local branch being behind its remote.
+- Uncommitted or untracked changes (not in the deploy unless committed).
+- The branch that actually gets deployed (infer from CLAUDE.md or CI config, don't assume).
+- Unpushed commits, or behind the remote.
 
-## Step 3: Environment / config
+## Step 3: Secrets and config
 
-- If both `.env.example` (or `.env.sample`) and `.env` exist, diff their variable names and flag any missing from `.env` — a var that's documented but unset is a common deploy-day surprise.
-- If only `.env.example` exists and no `.env`, flag that config likely needs to be set up on the target environment.
-- Check `.gitignore` actually covers `.env` and other local secret files — if it doesn't, flag it as a real risk (secrets could get committed), not just a style nit.
-- Skim the current diff (`git diff HEAD`) for anything that looks like a hardcoded credential, API key, or connection string being added.
+- `.env.example` vs `.env`: compare variable names only (`sed 's/=.*//' .env`) so secret values never enter the conversation; flag names missing from `.env`. Only `.env.example` → config must be set on the target environment.
+- `.gitignore` must cover `.env*`, `local.properties`, `*.jks`, `*.keystore`, `keystore.properties`. Run `git ls-files` for those patterns — a tracked keystore or secret is a ❌, not a nit.
+- Spring: check that production values (`application-prod.yml`, DB URL, JWT secret) come from environment variables (`${DB_PASSWORD}`), not literals.
+- Android: `versionCode` increased since the last release tag (`git diff <last-tag> -- app/build.gradle*`); release `signingConfig` reads from properties/env, not hardcoded passwords; `isMinifyEnabled` matches what the project expects; no `debuggable true` or cleartext-traffic flags in release.
+- React: no secret keys in `VITE_*` / `REACT_APP_*` / `NEXT_PUBLIC_*` variables — those are bundled into the client.
+- Skim `git diff HEAD` for added credentials, API keys or connection strings.
 
 ## Step 4: Build / test / lint
 
-Run whatever commands Step 1 identified. Run them in the order build → lint → test unless the project's own tooling implies otherwise (e.g. a Makefile target that chains them itself). Capture the actual failure output for anything that fails — don't just report pass/fail, include enough of the error to act on.
+Run the Step 1 commands (build → lint → test unless the tooling chains them). Include enough failure output to act on, not just pass/fail.
 
-Only run commands that are read-only or produce local artifacts (building, testing, linting). Never run an actual deploy/publish/push-to-prod command as part of this check, even if one exists (e.g. `npm publish`, `terraform apply`, `make deploy`) — this skill verifies readiness, it doesn't ship.
+Only run commands that produce local artifacts. Never run a publish or deploy command (`npm publish`, `./gradlew publish`, Play Console upload tasks, `docker push`, `make deploy`, ...) as part of this check.
 
 ## Step 5: Report
 
-Present a single checklist-style summary, grouped by category, each item marked ✅ / ⚠️ / ❌. For anything not ✅, give a one-line reason and, where obvious, how to fix it. End with one overall verdict line:
+One checklist grouped by category, each item ✅ / ⚠️ / ❌ with a one-line reason and fix for anything not ✅. End with one verdict: ✅ ready / ⚠️ ready with caveats / ❌ not ready.
 
 ```
 ## Deploy Check
 
 ### Git
-✅ No uncommitted changes
-✅ On `main`, up to date with origin
+✅ No uncommitted changes, `main` up to date with origin
 
-### Environment / Config
-⚠️ `.env` is missing `STRIPE_SECRET_KEY` (present in `.env.example`)
+### Secrets / Config
+❌ `app/release.jks` is tracked by git
+⚠️ `versionCode` unchanged since `v1.4.0`
 
 ### Build / Test / Lint
-✅ Build passed
-❌ Test failed — 2 failures in `tests/auth.test.ts` (see below)
-✅ Lint passed
+✅ `./gradlew lintRelease` passed
+❌ `testReleaseUnitTest` — 2 failures in `LoginViewModelTest`
 
 ### Verdict
-❌ Not ready to deploy — fix the failing tests and missing env var above.
+❌ Not ready — untrack the keystore, bump versionCode, fix the failing tests.
 ```
 
-Use ✅ ready / ⚠️ ready with caveats / ❌ not ready as the three possible verdicts. If literally everything passed, keep the report short rather than padding it out.
+If everything passed, keep the report short.

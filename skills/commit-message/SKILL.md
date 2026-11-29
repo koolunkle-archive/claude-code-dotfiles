@@ -1,5 +1,5 @@
 ---
-name: commit-history
+name: commit-message
 description: Writes commit messages that match each repository's existing convention, and safely rewrites the messages of specific past commits (including already-pushed ones) while keeping order, content, merges, authors and dates. Use when the user asks for a commit, a commit message, to translate or fix old commit messages, or to change history before or after a push.
 ---
 
@@ -19,21 +19,21 @@ Use this when the user lists commits (or a range) whose messages should change w
 
 1. **Inspect**: `git log --graph --format='%h %H %p | %s'`. Note merge commits — `git rebase -i` can flatten or break them, so prefer the filter approach below.
 2. **Confirm the new messages** with the user in a table (hash, old, new) before rewriting. Read each commit's `git show --stat` so the new message matches what the commit really did.
-3. **Back up**: `git branch backup-main`.
+3. **Back up** (`<branch>` = `git branch --show-current`, e.g. `main` or `master`): `git branch backup-<branch>`.
 4. **Rewrite by full hash** — one file per commit containing the new message:
 
    ```bash
    MSGDIR=/path/to/msgs FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f --msg-filter \
      'if [ -f "$MSGDIR/$GIT_COMMIT" ]; then cat "$MSGDIR/$GIT_COMMIT"; else cat; fi' \
-     -- main ^<oldest-target>^
+     -- <branch> ^<oldest-target>^
    ```
 
    On Windows, write the message files with UTF-8 explicitly (e.g. Python with `encoding="utf-8"`); shell pipelines can mangle Korean text.
 5. **Verify before pushing**:
-   - final tree identical: `git rev-parse main^{tree}` equals `backup-main^{tree}`
+   - final tree identical: `git rev-parse <branch>^{tree}` equals `backup-<branch>^{tree}`
    - same commit and merge counts, same authors and dates (`git log --format='%T %an %ad'` diff)
    - only the intended subjects/bodies changed (`git log --format=%B` diff)
-6. **Push** with `git push --force-with-lease origin main`, only after the user confirms. If the push is blocked, give the user the exact command to run.
-7. **Clean up on request**: `git update-ref -d refs/original/refs/heads/main`, `git branch -D backup-main`, then optionally `git reflog expire --expire=now --all && git gc --prune=now`. Warn that this makes the old history unrecoverable locally.
+6. **Push** with `git push --force-with-lease origin <branch>`, only after the user confirms. If the push is blocked, give the user the exact command to run.
+7. **Clean up on request**: `git update-ref -d refs/original/refs/heads/<branch>`, `git branch -D backup-<branch>`, then optionally `git reflog expire --expire=now --all && git gc --prune=now`. Warn that this makes the old history unrecoverable locally.
 
 Hashes of every rewritten commit and its descendants change. Subtree merge messages that quote old hashes (`Add 'x/' from commit '...'`) will point to hashes that no longer exist; mention this when it applies.

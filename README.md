@@ -1,46 +1,30 @@
 # Project Harness
 
-> Claude Code에서 사용하는 개인 스킬, 커맨드, 서브에이전트와 설정을 백업하고 새 환경에 복원하기 위한 저장소입니다.
+> Claude Code에서 사용하는 개인 스킬과 설정을 백업하고 새 환경에 복원하기 위한 저장소입니다.
 
 ## 구성
 
 ```text
 project-harness/
- ├── global/                    # 사용자 범위 (~/.claude)
- │    ├── skills/
- │    │    ├── archive-import/      # 외부 저장소를 archive 저장소로 옮기는 절차
- │    │    ├── archive-readme/      # archive 저장소 README 작성 규칙
- │    │    ├── commit-history/      # 저장소별 커밋 메시지 규칙과 이력 메시지 재작성
- │    │    ├── deploy-check/        # 배포 전 git, 환경 변수, 빌드/테스트/린트 점검
- │    │    └── summarize-changes/   # 커밋 전 변경 사항 요약과 위험 요소 확인
- │    └── commands/
- │         └── seo.md               # 정적 HTML 사이트의 SEO/GEO 점검 및 수정 (/seo)
- ├── project/                   # 프로젝트 범위 (<repo>/.claude)
- │    ├── commands/
- │    │    └── check.md             # HTML 제목, 깨진 링크, 콘솔 에러 점검 (/check)
- │    └── agents/
- │         └── reviewer.md          # 출시 전 SEO, OG 태그, 링크, 반응형 검수
+ ├── skills/                    # 사용자 범위 스킬 (~/.claude/skills)
+ │    ├── android-device/       # adb로 앱 설치·실행, logcat·크래시·스크린샷·UI 트리 확인
+ │    ├── api-contract/         # API 변경 시 서버(Spring/Express)와 클라이언트(Android/React) 동기화, 하위 호환
+ │    ├── commit-message/       # 저장소별 커밋 메시지 규칙과 이력 메시지 재작성
+ │    └── deploy-check/         # 배포 전 git, 비밀 정보·설정, 빌드/테스트/린트 점검 (Android, Spring, Node)
  └── settings/
       └── settings.example.json     # 공유 가능한 사용자 설정 예시
 ```
 
 ## 복원 방법
 
-### 스킬과 커맨드
+### 스킬
 
 ```bash
-# 사용자 범위
-mkdir -p ~/.claude/skills ~/.claude/commands
-cp -r global/skills/.   ~/.claude/skills/
-cp -r global/commands/. ~/.claude/commands/
-
-# 프로젝트 범위 (대상 저장소 경로로 바꿔서 실행)
-mkdir -p "<저장소 경로>/.claude/commands" "<저장소 경로>/.claude/agents"
-cp -r project/commands/. "<저장소 경로>/.claude/commands/"
-cp -r project/agents/.   "<저장소 경로>/.claude/agents/"
+mkdir -p ~/.claude/skills
+cp -r skills/. ~/.claude/skills/
 ```
 
-스킬이나 커맨드를 수정할 때는 이 저장소의 파일을 먼저 고치고 커밋한 뒤, 위 명령으로 다시 복사합니다. 이 저장소가 원본이고 `~/.claude`는 사본입니다.
+스킬을 수정할 때는 이 저장소의 파일을 먼저 고치고 커밋한 뒤, 위 명령으로 다시 복사합니다. 이 저장소가 원본이고 `~/.claude`는 사본입니다.
 
 ### 설정
 
@@ -49,8 +33,9 @@ cp -r project/agents/.   "<저장소 경로>/.claude/agents/"
 | 항목 | 설명 |
 | --- | --- |
 | `attribution` | 커밋과 PR에 Claude Code 서명(Co-Authored-By)과 세션 링크를 넣지 않도록 설정. 이전 버전과도 호환되도록 `false` 대신 빈 문자열과 `sessionUrl: false`를 사용 |
+| `permissions.allow` | Gradle·Maven·npm 빌드/테스트/린트와 adb 조회 명령을 확인 없이 실행. 배포·삭제 명령은 포함하지 않음 |
+| `permissions.deny` | `.env`, 키스토어(`*.jks`, `*.keystore`, `keystore.properties`) 읽기와 `publish` 명령 차단 |
 | `enabledPlugins`, `extraKnownMarketplaces` | 아래 플러그인 목록 중 사용자 범위 플러그인과 외부 마켓플레이스 |
-| `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | 실험 기능인 에이전트 팀 활성화 |
 | `autoUpdatesChannel`, `theme` | 업데이트 채널, 테마 |
 
 `autoMode`, `modelSettings`처럼 프로젝트나 기기에 따라 달라지는 설정은 포함하지 않습니다.
@@ -61,6 +46,9 @@ cp -r project/agents/.   "<저장소 경로>/.claude/agents/"
 claude plugin marketplace add anthropics/claude-plugins-official
 claude plugin install frontend-design@claude-plugins-official
 claude plugin install postman@claude-plugins-official
+claude plugin install typescript-lsp@claude-plugins-official
+claude plugin install jdtls-lsp@claude-plugins-official
+claude plugin install kotlin-lsp@claude-plugins-official
 
 # 프로젝트 범위: Expo 프로젝트 폴더에서 실행
 claude plugin install expo@claude-plugins-official --scope project
@@ -76,6 +64,13 @@ claude plugin install ponytail@ponytail
 | `postman` | API 설계, 테스트, 문서화 |
 | `ponytail` | 필요한 최소 변경만 하도록 작업 방식 조정 |
 | `expo` | Expo / React Native 개발 (프로젝트 범위) |
+| `typescript-lsp`, `jdtls-lsp`, `kotlin-lsp` | TypeScript/JavaScript, Java, Kotlin 언어 서버. 파일 수정 직후 컴파일 오류 확인, 정의·참조 찾기 |
+
+LSP 플러그인은 언어 서버 실행 파일이 `PATH`에 있어야 동작합니다.
+
+- `typescript-lsp`: `npm install -g typescript-language-server typescript`
+- `jdtls-lsp`: [Eclipse JDT.LS](https://download.eclipse.org/jdtls/milestones/)를 내려받아 압축을 풀고 `bin` 폴더를 `PATH`에 추가합니다. 실행하려면 JDK 21 이상이 필요합니다.
+- `kotlin-lsp`: [Kotlin LSP 릴리스](https://github.com/Kotlin/kotlin-lsp/releases)에서 내려받아 압축을 풀고 실행 파일이 있는 폴더를 `PATH`에 추가합니다. 아직 초기 버전이라 Android 프로젝트에서는 일부 기능이 동작하지 않을 수 있습니다.
 
 ## MCP 서버 (사용자 범위)
 
@@ -83,16 +78,5 @@ claude plugin install ponytail@ponytail
 
 ```bash
 claude mcp add -s user --transport http supabase https://mcp.supabase.com/mcp
-claude mcp add -s user --transport http claude-design https://api.anthropic.com/v1/design/mcp
-
-# Stitch API 키가 필요합니다. 실제 키는 커밋하지 않습니다.
-claude mcp add -s user --transport http stitch https://stitch.googleapis.com/mcp \
-  --header "X-Goog-Api-Key: <YOUR_STITCH_API_KEY>"
-
-# Spline 데스크톱 앱이 설치되어 있어야 합니다. 경로는 설치 위치에 맞게 바꿉니다.
-claude mcp add -s user Spline --env ELECTRON_RUN_AS_NODE=1 -- \
-  "<SPLINE_INSTALL_DIR>\Spline.exe" \
-  "<SPLINE_INSTALL_DIR>\resources\spline-mcp.cjs"
 ```
 
-Windows의 기본 Spline 설치 위치는 `%LOCALAPPDATA%\Programs\Spline`입니다.

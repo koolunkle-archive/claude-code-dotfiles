@@ -4,9 +4,44 @@
     "pr": "",
     "sessionUrl": false
   },
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew build *)",
+      "Bash(./gradlew test *)",
+      "Bash(./gradlew lint *)",
+      "Bash(./gradlew assembleDebug *)",
+      "Bash(./gradlew installDebug *)",
+      "Bash(./gradlew testDebugUnitTest *)",
+      "Bash(./gradlew dependencies *)",
+      "Bash(./mvnw test *)",
+      "Bash(./mvnw verify *)",
+      "Bash(adb devices *)",
+      "Bash(adb logcat *)",
+      "Bash(adb shell pidof *)",
+      "Bash(adb exec-out screencap *)",
+      "Bash(adb exec-out uiautomator dump *)",
+      "Bash(npm test *)",
+      "Bash(npm run build *)",
+      "Bash(npm run lint *)",
+      "Bash(npx tsc --noEmit *)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.production)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Read(**/keystore.properties)",
+      "Bash(./gradlew publish *)",
+      "Bash(npm publish *)"
+    ]
+  },
   "enabledPlugins": {
     "frontend-design@claude-plugins-official": true,
     "postman@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "jdtls-lsp@claude-plugins-official": true,
+    "kotlin-lsp@claude-plugins-official": true,
     "ponytail@ponytail": true
   },
   "extraKnownMarketplaces": {
@@ -16,9 +51,6 @@
         "repo": "DietrichGebert/ponytail"
       }
     }
-  },
-  "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
   },
   "autoUpdatesChannel": "latest",
   "theme": "dark"
